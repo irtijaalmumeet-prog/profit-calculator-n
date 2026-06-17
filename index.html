@@ -1,0 +1,262 @@
+$html = @'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OaklineLiving · Profit Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+    --black:#0a0a0a; --panel:#141210; --panel-2:#1c1a14;
+    --gold-1:#e8c96b; --gold-2:#9a7a2e; --gold-soft:#f5e6b8;
+    --cream:#f5f0e8; --muted:#8a8472; --line:rgba(201,168,76,.25);
+}
+*{box-sizing:border-box;}
+body{
+    font-family:'DM Sans',Arial,sans-serif;
+    background:radial-gradient(900px 600px at 50% -10%,#1a1710 0%,var(--black) 60%);
+    color:var(--cream);
+    display:flex; justify-content:center; align-items:center;
+    min-height:100vh; margin:0; padding:20px;
+}
+.splash{
+    position:fixed; inset:0; z-index:50;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:30px;
+    background:radial-gradient(700px 500px at 50% 40%,#1a1710 0%,var(--black) 70%);
+    cursor:pointer; transition:opacity .55s ease, transform .55s ease;
+}
+.splash.out{ opacity:0; transform:scale(1.12); pointer-events:none; }
+.splash-logo{
+    display:flex; flex-direction:column; align-items:center; gap:18px;
+    animation:floatIn 1s ease both, breathe 3.4s ease-in-out 1s infinite;
+}
+.splash-logo svg{ filter:drop-shadow(0 0 26px rgba(232,201,107,.35)); }
+.splash-word{ font-family:'Playfair Display',serif; font-weight:900; font-size:40px; color:var(--cream); line-height:1; text-align:center; }
+.splash-word span{ color:var(--gold-1); }
+.splash-tag{ font-size:12px; letter-spacing:.36em; text-transform:uppercase; color:var(--muted); margin-top:10px; text-align:center; }
+.enter-hint{ font-size:13px; letter-spacing:.30em; text-transform:uppercase; color:var(--gold-1); border:1px solid var(--line); border-radius:999px; padding:12px 26px; animation:pulseHint 2s ease-in-out infinite; }
+@keyframes floatIn{ 0%{opacity:0; transform:translateY(18px) scale(.96);} 100%{opacity:1; transform:translateY(0) scale(1);} }
+@keyframes breathe{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-7px);} }
+@keyframes pulseHint{ 0%,100%{opacity:.55;} 50%{opacity:1;} }
+.calculator{
+    background:linear-gradient(180deg,var(--panel) 0%,#100e0b 100%);
+    width:100%; max-width:520px; padding:26px;
+    border:1px solid var(--line); border-radius:18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+.brand{ display:flex; align-items:center; justify-content:center; gap:14px; }
+.brand .wordmark{ font-family:'Playfair Display',serif; font-weight:900; font-size:24px; color:var(--cream); line-height:1; }
+.brand .wordmark span{ color:var(--gold-1); }
+.brand .tagline{ font-size:10px; letter-spacing:.30em; text-transform:uppercase; color:var(--muted); margin-top:5px; }
+.brand-row{ border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:22px; }
+h1{ text-align:center; margin:0 0 22px; color:var(--cream); font-family:'Playfair Display',serif; font-weight:700; font-size:26px; }
+.input-group{ margin-bottom:18px; }
+label{ display:block; margin-bottom:8px; font-weight:700; color:var(--gold-soft); font-size:14px; }
+.input-row{ display:flex; gap:8px; }
+.input-row input{ flex:1; }
+input,select{ padding:12px; border:1px solid var(--line); border-radius:10px; font-size:15px; background:var(--panel-2); color:var(--cream); font-family:'DM Sans',Arial,sans-serif; }
+input::placeholder{ color:var(--muted); }
+input:focus,select:focus{ outline:none; border-color:var(--gold-1); box-shadow:0 0 0 3px rgba(232,201,107,.15); }
+select option{ background:#1c1a14; color:var(--cream); }
+.qty{ width:80px; } .currency{ width:120px; }
+.result{ margin-top:20px; padding:18px; border-radius:12px; background:var(--panel-2); border:1px solid var(--line); text-align:center; color:var(--cream); }
+.profit{ color:#5fd38a; font-size:26px; font-weight:bold; }
+.loss{ color:#f3736b; font-size:26px; font-weight:bold; }
+.details{ margin-top:12px; color:var(--muted); line-height:1.6; }
+.total-preview{ margin-top:6px; font-size:14px; color:var(--muted); }
+.loading{ color:var(--gold-1); font-weight:bold; }
+.js-on .reveal{ opacity:0; transform:translateY(14px); }
+.reveal{ position:relative; }
+.reveal.show{ opacity:1; transform:translateY(0); transition:opacity .45s ease, transform .45s cubic-bezier(.2,.7,.2,1); }
+.reveal .seam{ position:absolute; left:0; right:0; top:50%; height:3px; transform:translateY(-50%) scaleX(0); background:linear-gradient(90deg,transparent,var(--gold-1),#fff,var(--gold-1),transparent); opacity:0; pointer-events:none; border-radius:3px; box-shadow:0 0 14px rgba(232,201,107,.7); }
+.reveal.show .seam{ animation:seamFlash .5s ease-out forwards; }
+@keyframes seamFlash{ 0%{ opacity:0; transform:translateY(-50%) scaleX(0); } 45%{ opacity:1; transform:translateY(-50%) scaleX(1); } 100%{ opacity:0; transform:translateY(-50%) scaleX(1); } }
+.calc-btn{ position:relative; width:100%; height:56px; margin-top:14px; border-radius:12px; overflow:hidden; cursor:pointer; background:var(--black); user-select:none; -webkit-tap-highlight-color:transparent; }
+.btn-solid{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--gold-1),var(--gold-2)); color:var(--black); font-size:17px; font-weight:700; z-index:3; transition:opacity .15s ease; }
+.calc-btn:hover .btn-solid{ filter:brightness(1.06); }
+.btn-half{ position:absolute; top:0; height:100%; width:54%; background:linear-gradient(135deg,var(--gold-1),var(--gold-2)); opacity:0; z-index:2; will-change:transform; }
+.btn-half.left{ left:0; transform:translateX(-115%); clip-path:polygon(0 0,100% 0,90% 9%,100% 19%,88% 30%,100% 41%,89% 52%,100% 63%,90% 74%,100% 85%,93% 100%,0 100%); }
+.btn-half.right{ right:0; transform:translateX(115%); clip-path:polygon(10% 0,100% 0,100% 100%,7% 100%,0 85%,10% 74%,0 63%,11% 52%,0 41%,12% 30%,0 19%,10% 9%,0 0); }
+.weld{ position:absolute; top:-10%; left:50%; width:10px; height:120%; transform:translateX(-50%) scaleY(0); background:linear-gradient(180deg,#fff,#ffe9a8,var(--gold-1),#fff); filter:blur(4px); opacity:0; z-index:4; border-radius:6px; }
+.calc-btn.cracking .btn-solid{ opacity:0; } .calc-btn.cracking .btn-half{ opacity:1; }
+.calc-btn.cracking .btn-half.left{ transform:translateX(-14px); transition:transform .22s cubic-bezier(.5,0,.3,1); }
+.calc-btn.cracking .btn-half.right{ transform:translateX(14px); transition:transform .22s cubic-bezier(.5,0,.3,1); }
+.calc-btn.joining .btn-solid{ opacity:0; } .calc-btn.joining .btn-half{ opacity:1; }
+.calc-btn.joining .btn-half.left{ transform:translateX(0); transition:transform .16s cubic-bezier(.7,-0.2,.4,1.4); }
+.calc-btn.joining .btn-half.right{ transform:translateX(0); transition:transform .16s cubic-bezier(.7,-0.2,.4,1.4); }
+.calc-btn.welding .btn-solid{ opacity:0; } .calc-btn.welding .btn-half{ opacity:1; }
+.calc-btn.welding .weld{ animation:weldFlash .42s ease-out forwards; }
+@keyframes weldFlash{ 0%{opacity:0; transform:translateX(-50%) scaleY(0);} 40%{opacity:1; transform:translateX(-50%) scaleY(1); width:16px;} 100%{opacity:0; transform:translateX(-50%) scaleY(1); width:4px;} }
+.calc-btn.merged .btn-solid{ opacity:1; } .calc-btn.merged .btn-half{ opacity:0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8c96b"/><stop offset="1" stop-color="#9a7a2e"/>
+    </linearGradient>
+  </defs>
+</svg>
+<div class="splash" id="splash">
+    <div class="splash-logo">
+        <svg width="118" height="118" viewBox="0 0 120 120" aria-label="OaklineLiving emblem">
+            <rect x="4" y="4" width="112" height="112" rx="22" fill="url(#g1)"/>
+            <rect x="4" y="4" width="112" height="112" rx="22" fill="none" stroke="#f5e6b8" stroke-opacity=".35" stroke-width="1.5"/>
+            <path d="M40 46 h40 a4 4 0 0 1 4 4 l4 36 a6 6 0 0 1 -6 7 H38 a6 6 0 0 1 -6 -7 l4 -36 a4 4 0 0 1 4 -4 z" fill="#0a0a0a"/>
+            <path d="M48 47 a12 12 0 0 1 24 0" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M60 60 C60 70 54 74 50 78 C56 78 62 74 62 66 C66 72 72 70 74 66 C68 66 64 62 60 60 Z" fill="#e8c96b"/>
+            <line x1="60" y1="62" x2="58" y2="80" stroke="#9a7a2e" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+            <div class="splash-word">Oakline<span>Living</span></div>
+            <div class="splash-tag">Ecommerce Growth &middot; LTD</div>
+        </div>
+    </div>
+    <div class="enter-hint">Click logo to enter</div>
+</div>
+<div class="calculator">
+<div class="input-group reveal brand-row"><span class="seam"></span>
+    <div class="brand">
+        <svg width="50" height="50" viewBox="0 0 120 120" aria-label="OaklineLiving emblem">
+            <rect x="4" y="4" width="112" height="112" rx="22" fill="url(#g1)"/>
+            <path d="M40 46 h40 a4 4 0 0 1 4 4 l4 36 a6 6 0 0 1 -6 7 H38 a6 6 0 0 1 -6 -7 l4 -36 a4 4 0 0 1 4 -4 z" fill="#0a0a0a"/>
+            <path d="M48 47 a12 12 0 0 1 24 0" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M60 60 C60 70 54 74 50 78 C56 78 62 74 62 66 C66 72 72 70 74 66 C68 66 64 62 60 60 Z" fill="#e8c96b"/>
+        </svg>
+        <div>
+            <div class="wordmark">Oakline<span>Living</span></div>
+            <div class="tagline">Ecommerce Growth &middot; LTD</div>
+        </div>
+    </div>
+</div>
+<h1 class="reveal"><span class="seam"></span>Profit Calculator</h1>
+<div class="input-group reveal"><span class="seam"></span>
+<label>Selling Price</label>
+<div class="input-row">
+<input type="number" id="sellingPrice" placeholder="Price per item">
+<input type="number" id="sellingQty" class="qty" placeholder="Qty" value="1" min="1">
+<select id="sellingCurrency" class="currency"><option value="USD">USDT/USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select>
+</div>
+<div class="total-preview">Selling Total: <span id="sellingTotal">0.00</span></div>
+</div>
+<div class="input-group reveal"><span class="seam"></span>
+<label>Buying Price</label>
+<div class="input-row">
+<input type="number" id="buyingPrice" placeholder="Price per item">
+<input type="number" id="buyingQty" class="qty" placeholder="Qty" value="1" min="1">
+<select id="buyingCurrency" class="currency"><option value="USD">USDT/USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select>
+</div>
+<div class="total-preview">Buying Total: <span id="buyingTotal">0.00</span></div>
+</div>
+<div class="input-group reveal"><span class="seam"></span>
+<label>Ad Cost</label>
+<div class="input-row">
+<input type="number" id="adCost" placeholder="Ad cost">
+<select id="adCurrency" class="currency"><option value="USD">USDT/USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select>
+</div>
+</div>
+<div class="input-group reveal"><span class="seam"></span>
+<label>Other Cost</label>
+<div class="input-row">
+<input type="number" id="otherCost" placeholder="Other cost">
+<select id="otherCurrency" class="currency"><option value="USD">USDT/USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select>
+</div>
+</div>
+<div class="input-group reveal"><span class="seam"></span>
+<label>Result Currency</label>
+<select id="resultCurrency" style="width:100%;"><option value="USD">USDT/USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select>
+</div>
+<div class="reveal"><span class="seam"></span>
+<div class="calc-btn" id="calcBtn" onclick="runCalc()">
+    <div class="btn-half left"></div>
+    <div class="btn-half right"></div>
+    <div class="weld"></div>
+    <div class="btn-solid">Calculate Profit</div>
+</div>
+</div>
+<div class="result reveal" id="result"><span class="seam"></span>Your result will appear here.</div>
+</div>
+<script>
+document.body.classList.add("js-on");
+var splashEl = document.getElementById("splash");
+splashEl.addEventListener("click", enterTool);
+function enterTool(){
+    splashEl.classList.add("out");
+    setTimeout(function(){ splashEl.style.display = "none"; }, 560);
+    var boxes = document.querySelectorAll(".reveal");
+    for(var i=0;i<boxes.length;i++){
+        (function(b,idx){ setTimeout(function(){ b.classList.add("show"); }, 200 + idx*230); })(boxes[i], i);
+    }
+}
+function updateTotals(){
+    var sp = parseFloat(document.getElementById("sellingPrice").value) || 0;
+    var sq = parseFloat(document.getElementById("sellingQty").value) || 1;
+    var bp = parseFloat(document.getElementById("buyingPrice").value) || 0;
+    var bq = parseFloat(document.getElementById("buyingQty").value) || 1;
+    document.getElementById("sellingTotal").innerText = (sp*sq).toFixed(2);
+    document.getElementById("buyingTotal").innerText  = (bp*bq).toFixed(2);
+}
+document.addEventListener("input", updateTotals);
+var animating = false;
+function runCalc(){
+    if(animating) return;
+    animating = true;
+    var btn = document.getElementById("calcBtn");
+    btn.classList.remove("merged");
+    btn.classList.add("cracking");
+    setTimeout(function(){ btn.classList.remove("cracking"); btn.classList.add("joining"); }, 260);
+    setTimeout(function(){ btn.classList.add("welding"); }, 430);
+    setTimeout(function(){ btn.classList.remove("joining","welding"); btn.classList.add("merged"); }, 860);
+    setTimeout(function(){ calculateProfit(); btn.classList.remove("merged"); animating = false; }, 1080);
+}
+async function getExchangeRate(from,to){
+    if(from === to){ return 1; }
+    try{
+        var r = await fetch("https://open.er-api.com/v6/latest/" + from);
+        var d = await r.json();
+        return d.rates[to] || 1;
+    }catch(e){ return 1; }
+}
+async function convertCurrency(amount,from,to){
+    var rate = await getExchangeRate(from,to);
+    return amount * rate;
+}
+async function calculateProfit(){
+    var resultBox = document.getElementById("result");
+    resultBox.innerHTML = '<div class="loading">Calculating...</div>';
+    var sp = parseFloat(document.getElementById("sellingPrice").value) || 0;
+    var sq = parseFloat(document.getElementById("sellingQty").value) || 1;
+    var sellingTotal = sp*sq;
+    var bp = parseFloat(document.getElementById("buyingPrice").value) || 0;
+    var bq = parseFloat(document.getElementById("buyingQty").value) || 1;
+    var buyingTotal = bp*bq;
+    var adCost    = parseFloat(document.getElementById("adCost").value) || 0;
+    var otherCost = parseFloat(document.getElementById("otherCost").value) || 0;
+    var sellingCurrency = document.getElementById("sellingCurrency").value;
+    var buyingCurrency  = document.getElementById("buyingCurrency").value;
+    var adCurrency      = document.getElementById("adCurrency").value;
+    var otherCurrency   = document.getElementById("otherCurrency").value;
+    var resultCurrency  = document.getElementById("resultCurrency").value;
+    var revenue        = await convertCurrency(sellingTotal, sellingCurrency, resultCurrency);
+    var buyCost        = await convertCurrency(buyingTotal, buyingCurrency, resultCurrency);
+    var adConverted    = await convertCurrency(adCost, adCurrency, resultCurrency);
+    var otherConverted = await convertCurrency(otherCost, otherCurrency, resultCurrency);
+    var totalCost = buyCost + adConverted + otherConverted;
+    var profit = revenue - totalCost;
+    if(profit > 0){
+        resultBox.innerHTML = '<div class="profit">Profit: ' + profit.toFixed(2) + ' ' + resultCurrency + '</div>' + '<div class="details">Revenue: ' + revenue.toFixed(2) + ' ' + resultCurrency + '<br><br>Total Cost: ' + totalCost.toFixed(2) + ' ' + resultCurrency + '</div>';
+    }else if(profit < 0){
+        resultBox.innerHTML = '<div class="loss">Loss: ' + Math.abs(profit).toFixed(2) + ' ' + resultCurrency + '</div>' + '<div class="details">Revenue: ' + revenue.toFixed(2) + ' ' + resultCurrency + '<br><br>Total Cost: ' + totalCost.toFixed(2) + ' ' + resultCurrency + '</div>';
+    }else{
+        resultBox.innerHTML = '<div class="details">No Profit No Loss</div>';
+    }
+}
+</script>
+</body>
+</html>
+'@
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Content -Path (Join-Path $desktop "index.html") -Value $html -Encoding UTF8
+"DONE -> $(Join-Path $desktop 'index.html')"
